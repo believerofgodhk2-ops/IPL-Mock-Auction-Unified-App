@@ -1,6 +1,6 @@
 // @ts-nocheck Plain animation code, kept as one small script.
 import { DEFS, EMBLEM, EMBLEM_BIG, GAVEL, MARK, SCENE } from './art.ts'
-import { native } from '../lib/platform.ts'
+import { mobileApp, native } from '../lib/platform.ts'
 
 // Opening sequence. One click starts the picture and the score on the same clock (seconds from t0).
 // Browsers block sound until a tap, so the website waits at a gate. The phone apps are allowed to play it at launch.
@@ -87,5 +87,5 @@ box.hidden=false;root.inert=true;
 go.addEventListener('click',e=>{e.stopPropagation();start(true)});
 mute.addEventListener('click',e=>{e.stopPropagation();start(false)});
 addEventListener('keydown',key,true);
-if(auto)start(true);else go.focus({preventScroll:true});
+if(mobileApp)import('../lib/mobile.ts').then(m=>m.showApp()).then(()=>start(true),()=>start(true));else if(auto)start(true);else go.focus({preventScroll:true});
 }

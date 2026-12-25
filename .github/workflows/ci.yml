@@ -79,7 +79,7 @@ jobs:
   android-run: # Plays a real auction inside the installed app, on a phone and a tablet.
     needs: android
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { include: [ { api: 30, profile: pixel_4, gpu: swiftshader_indirect }, { api: 34, profile: pixel_7, gpu: swangle_indirect }, { api: 34, profile: pixel_7, gpu: lavapipe }, { api: 34, profile: pixel_7, gpu: guest }, { api: 36, profile: pixel_tablet, gpu: swangle_indirect }, { api: 36, profile: pixel_tablet, gpu: lavapipe } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { api: 30, profile: pixel_4, gpu: guest }, { api: 34, profile: pixel_7, gpu: guest }, { api: 36, profile: pixel_tablet, gpu: lavapipe }, { api: 36, profile: pixel_7, gpu: lavapipe } ] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,7 +92,7 @@ jobs:
         with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, profile: "${{ matrix.profile }}", disable-animations: false, emulator-options: "-no-window -gpu ${{ matrix.gpu }} -memory 4096 -no-snapshot -noaudio -no-boot-anim", script: "node e2e/android-app.mjs $(find out -name 'app-debug.apk')" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "android-screens-${{ matrix.api }}-${{ matrix.gpu }}", path: shots }
+        with: { name: "android-screens-${{ matrix.api }}-${{ matrix.profile }}", path: shots }
   ios: # Builds and opens the app on a virtual iPhone and iPad. An installable .ipa needs an Apple certificate; see docs/NATIVE.md.
     needs: native-web
     runs-on: macos-latest

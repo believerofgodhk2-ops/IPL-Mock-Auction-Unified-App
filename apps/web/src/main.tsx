@@ -80,5 +80,5 @@ function History({ d, id, go }: { d: OfficialData; id: string; go: (p: string) =
 }
 class Guard extends Component<{ children: ReactNode }, { e: boolean }> { state = { e: false }; static getDerivedStateFromError() { return { e: true } } render() { return this.state.e ? <main><h1>This screen stopped working</h1><p>Your auction is saved. Reload to carry on.</p><button className="btn gold" onClick={() => location.reload()}>Reload</button></main> : this.props.children } }
 mountIntro()
-if (mobileApp) void import('./lib/mobile.ts').then(m => m.startMobile())
+if (mobileApp) void import('./lib/mobile.ts').then(m => { m.startMobile(); void m.showApp() })
 createRoot(document.getElementById('root')!).render(<StrictMode><Guard><UiProvider><Shell /></UiProvider></Guard></StrictMode>)

@@ -7,8 +7,13 @@ import { KeepAwake } from '@capacitor-community/keep-awake'
 
 const inAuction = () => location.pathname === '/play' || location.pathname.startsWith('/room/')
 
+/** Resolves once the launch screen has gone, so the opening sequence is never played behind it. */
+export async function showApp() {
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+  await SplashScreen.hide({ fadeOutDuration: 150 }).catch(() => {})
+  await new Promise(r => setTimeout(r, 250))
+}
 export function startMobile() {
-  requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hide({ fadeOutDuration: 150 })))
   // Android's back button: close what is on top, ask before leaving a live auction, then go back, then leave the app.
   void App.addListener('backButton', ({ canGoBack }) => {
     const dialogs = document.querySelectorAll('dialog[open]'), top = dialogs[dialogs.length - 1]
