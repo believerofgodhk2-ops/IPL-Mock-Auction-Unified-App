@@ -87,5 +87,6 @@ box.hidden=false;root.inert=true;
 go.addEventListener('click',e=>{e.stopPropagation();start(true)});
 mute.addEventListener('click',e=>{e.stopPropagation();start(false)});
 addEventListener('keydown',key,true);
+if(mobileApp)box.classList.add('auto');
 if(mobileApp)import('../lib/mobile.ts').then(m=>m.showApp()).then(()=>start(true),()=>start(true));else if(auto)start(true);else go.focus({preventScroll:true});
 }
