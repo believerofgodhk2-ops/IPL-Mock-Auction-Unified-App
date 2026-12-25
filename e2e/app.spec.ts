@@ -46,7 +46,7 @@ test('commentary: recorded voice plays the right clips without any device voice,
 })
 test('host controls sit under the player, and can be hidden @phone', async ({ page }, info) => {
   await page.goto('/new/single?team=CSK'); await page.getByRole('button', { name: 'Go to the briefing' }).click(); await page.getByRole('button', { name: 'Start the auction' }).click(); const host = page.getByRole('region', { name: 'Host controls' }), y = async (n: string) => (await page.getByRole('region', { name: n }).boundingBox())!.y
-  await expect(host).toBeVisible(); expect(await y('Current lot')).toBeLessThan(await y('Host controls')); expect(await y('Host controls')).toBeLessThan(await y('Live action')); const hammer = host.getByRole('button', { name: 'Hammer' }), phone = info.project.name === 'phone'
+  await expect(host).toBeVisible(); expect(await y('Current lot')).toBeLessThan(await y('Host controls')); expect(await y('Host controls')).toBeLessThan(await y('Live action')); const hammer = host.getByRole('button', { name: 'Hammer' }), phone = /phone/.test(info.project.name)
   if (phone) await expect(hammer).toBeHidden(); else await expect(hammer).toBeVisible(); await host.getByRole('button', { name: phone ? 'Show' : 'Hide' }).click(); if (phone) await expect(hammer).toBeVisible(); else await expect(hammer).toBeHidden(); await noSideScroll(page)
 })
 test('SOLD and UNSOLD get full animations in real time and a compact toast at speed', async ({ page }) => {
