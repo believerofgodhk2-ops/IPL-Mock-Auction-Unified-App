@@ -114,16 +114,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-screens, path: shots }
-  collect: # Puts the apps and screenshots on a draft release, which only people who can edit this repository see.
-    if: always() && github.ref == 'refs/heads/anniversary-apps'
-    needs: [android, android-run, ios]
-    runs-on: ubuntu-latest
-    permissions: { contents: write, actions: read }
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: out }
-      - run: |
-          for d in out/*-screens*; do (cd "$d" && zip -qr "../../$(basename "$d").zip" .); done
-          cp $(find out/android -name '*.apk' -o -name '*.aab') . 2>/dev/null || true
-          gh release create "build-${{ github.run_number }}" --draft --prerelease --title "Test build ${{ github.run_number }}" --notes "Automatic test build. Not signed for release." *.zip *.apk *.aab
-        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
