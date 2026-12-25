@@ -22,7 +22,7 @@ test('home shows modes, data status and ten franchises, with no sideways scroll 
 })
 test('single player: countdown opens at 30, bid by button and by key, pause holds the clock @phone', async ({ page }) => {
   await start(page); expect(await secs(page)).toBeGreaterThanOrEqual(28); await noSideScroll(page)
-  await page.waitForTimeout(1500); await page.getByRole('button', { name: /^Bid/ }).click(); await expect(page.getByText('You hold the highest bid')).toBeVisible(); expect(await secs(page)).toBeGreaterThanOrEqual(28)
+  await page.waitForTimeout(1500); const clock = await page.evaluate(async () => { document.querySelector<HTMLButtonElement>('.bidbtn')!.click(); await new Promise(r => setTimeout(r, 300)); return Number(document.querySelector('.ring span')!.textContent) }); expect(clock).toBeGreaterThanOrEqual(28); await expect(page.getByText('You hold the highest bid')).toBeVisible() // a bid starts the clock again
   await page.getByRole('button', { name: 'Pause' }).first().click(); const t = await secs(page); await page.waitForTimeout(1500); expect(await secs(page)).toBe(t); await page.getByRole('button', { name: 'Resume' }).first().click()
   await page.getByRole('button', { name: 'Next player' }).click(); await expect(page.getByRole('dialog').getByText(/^Skip /)).toBeVisible(); await yes(page); await expect(page.getByText(/Lot 2/).first()).toBeVisible()
   await page.keyboard.press('b'); await expect(page.getByText('You hold the highest bid')).toBeVisible()
