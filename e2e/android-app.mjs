@@ -1,6 +1,6 @@
 // Installs the Android app on the connected device or emulator and plays the start of an auction inside it.
 // Run with: node e2e/android-app.mjs path/to/app-debug.apk   (needs adb; the debug build allows inspection)
-import { chromium, expect } from '@playwright/test'
+import { _android, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const ID = 'com.mockauction.app', wait = ms => new Promise(r => setTimeout(r, ms)), adb = (...a) => execFileSync('adb', a, { maxBuffer: 64e6 }), sh = c => adb('shell', c).toString().trim()
@@ -9,10 +9,9 @@ const shot = n => writeFileSync(`shots/${n}.png`, adb('exec-out', 'screencap', '
 const top = () => sh('dumpsys activity activities | grep -E "ResumedActivity" || true')
 adb('install', '-r', process.argv[2]); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); adb('logcat', '-c')
 sh(`am start -W -n ${ID}/.MainActivity`); await wait(3000); shot('1-opening')
-let pid = ''; for (let i = 0; i < 20 && !pid; i++) { await wait(500); try { pid = sh(`pidof ${ID}`) } catch { /* still starting */ } }
-adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`)
-let b; for (let i = 0; !b; i++) try { b = await chromium.connectOverCDP('http://localhost:9333') } catch (e) { if (i > 20) throw e; await wait(500) }
-const p = b.contexts()[0].pages()[0], errors = []; p.on('pageerror', e => errors.push(e.message))
+const web = Number(sh('dumpsys webviewupdate').match(/Current WebView package[^)]*, (\d+)\./)?.[1] ?? 0); console.log({ android: sh('getprop ro.build.version.release'), webview: web })
+if (web && web < 87) { await wait(4000); shot('2-old-webview'); console.log('This device has a WebView the app does not support, so it shows the update page.'); process.exit(0) }
+const [b] = await _android.devices(), p = await (await b.webView({ pkg: ID })).page(), errors = []; p.on('pageerror', e => errors.push(e.message))
 console.log(await p.evaluate(() => navigator.userAgent))
 await expect(p.locator('#intro')).toHaveCount(0, { timeout: 20_000 }); await wait(500); shot('2-home') // the opening plays by itself in the app
 await expect(p.locator('.top')).toContainText('IPL 20th Anniversary')

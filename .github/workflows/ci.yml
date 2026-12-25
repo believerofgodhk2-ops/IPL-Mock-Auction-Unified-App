@@ -79,7 +79,7 @@ jobs:
   android-run: # Plays a real auction inside the installed app, on a phone and a tablet.
     needs: android
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { include: [ { api: 30, profile: pixel_4 }, { api: 34, profile: pixel_7 }, { api: 36, profile: pixel_tablet } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { api: 30, profile: pixel_4, gpu: swiftshader_indirect }, { api: 34, profile: pixel_7, gpu: swangle_indirect }, { api: 34, profile: pixel_7, gpu: lavapipe }, { api: 34, profile: pixel_7, gpu: guest }, { api: 36, profile: pixel_tablet, gpu: swangle_indirect }, { api: 36, profile: pixel_tablet, gpu: lavapipe } ] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,10 +89,10 @@ jobs:
         with: { name: android, path: out }
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, profile: "${{ matrix.profile }}", disable-animations: false, script: "node e2e/android-app.mjs $(find out -name 'app-debug.apk')" }
+        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, profile: "${{ matrix.profile }}", disable-animations: false, emulator-options: "-no-window -gpu ${{ matrix.gpu }} -memory 4096 -no-snapshot -noaudio -no-boot-anim", script: "node e2e/android-app.mjs $(find out -name 'app-debug.apk')" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "android-screens-${{ matrix.api }}", path: shots }
+        with: { name: "android-screens-${{ matrix.api }}-${{ matrix.gpu }}", path: shots }
   ios: # Builds and opens the app on a virtual iPhone and iPad. An installable .ipa needs an Apple certificate; see docs/NATIVE.md.
     needs: native-web
     runs-on: macos-latest
@@ -114,3 +114,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-screens, path: shots }
+  collect: # Puts the apps and screenshots on a draft release, which only people who can edit this repository see.
+    if: always() && github.ref == 'refs/heads/anniversary-apps'
+    needs: [android, android-run, ios]
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: |
+          for d in out/*-screens*; do (cd "$d" && zip -qr "../../$(basename "$d").zip" .); done
+          cp $(find out/android -name '*.apk' -o -name '*.aab') . 2>/dev/null || true
+          gh release create "build-${{ github.run_number }}" --draft --prerelease --title "Test build ${{ github.run_number }}" --notes "Automatic test build. Not signed for release." *.zip *.apk *.aab
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
