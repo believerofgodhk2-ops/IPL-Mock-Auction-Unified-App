@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 const ID = 'com.mockauction.app', wait = ms => new Promise(r => setTimeout(r, ms)), adb = (...a) => execFileSync('adb', a, { maxBuffer: 64e6 }), sh = c => adb('shell', c).toString().trim()
 mkdirSync('shots', { recursive: true })
 const shot = n => writeFileSync(`shots/${n}.png`, adb('exec-out', 'screencap', '-p'))
-process.on('exit', code => { if (!code) return; try { shot('failed'); writeFileSync('shots/log.txt', adb('logcat', '-d')); writeFileSync('shots/anr.txt', sh('dumpsys activity lastanr; dumpsys cpuinfo | head -20; uptime')) } catch { /* the device has gone */ } })
+process.on('exit', code => { if (!code) return; try { shot('failed'); const log = adb('logcat', '-d').toString(); writeFileSync('shots/log.txt', log); console.log('DEVICE ' + top(), log.split('\n').filter(l => /ANR in|Reason:|Load:|backButton|Skipped \d{2,} frames|tile memory|KEYCODE_BACK/.test(l)).slice(-25).map(l => 'DEVICE ' + l).join('\n')); writeFileSync('shots/anr.txt', sh('dumpsys activity lastanr; dumpsys cpuinfo | head -20; uptime')) } catch { /* the device has gone */ } })
 process.on('uncaughtException', e => { console.error(e); process.exit(1) })
 const top = () => sh('dumpsys activity activities | grep -E "ResumedActivity" || true')
 adb('install', '-r', process.argv[2]); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); adb('logcat', '-c')
