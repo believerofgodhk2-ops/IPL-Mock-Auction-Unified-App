@@ -192,7 +192,8 @@ main>.modes{gap:14px}.modes>article+article,.modes .mode-opts+article{border-top
 #intro[hidden]{display:none}
 #intro>*{grid-area:1/1}
 #intro .scene{z-index:0}
-#intro .beam{opacity:0}
+/* Lamps switch in steps with visibility: fading each beam gave it a layer bigger than the screen, about 57 MB on a phone. */
+#intro .beam{visibility:hidden}
 #intro .dark{position:absolute;inset:0;background:#03061a;opacity:.72}
 #intro canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .gate,.show{position:relative;z-index:2;display:grid;justify-items:center;padding:20px;width:min(100%,1100px)}
@@ -216,7 +217,7 @@ main>.modes{gap:14px}.modes>article+article,.modes .mode-opts+article{border-top
 .go .gate{animation:gout .22s forwards;pointer-events:none}
 .go .show{visibility:visible}
 .go .dark{animation:dout .5s calc(var(--l) + .2s) forwards}
-.go .beam{animation:lamp .28s backwards,lampon 1ms forwards;animation-delay:calc(var(--l) + var(--d))}
+.go .beam{animation:lamp .28s calc(var(--l) + var(--d)) step-end forwards}
 .go .gav{animation:swing .5s calc(var(--l) + .8s) both cubic-bezier(.7,0,.9,.4),gone .25s calc(var(--l) + 1.35s) forwards}
 .go .wave{animation:wave .9s calc(var(--l) + 1.25s) var(--e)}
 .go .wave+.wave{animation-delay:calc(var(--l) + 1.35s)}
@@ -227,8 +228,7 @@ main>.modes{gap:14px}.modes>article+article,.modes .mode-opts+article{border-top
 #intro.out{animation:open .5s forwards cubic-bezier(.6,0,.9,.5);pointer-events:none}
 @keyframes gout{to{opacity:0;transform:scale(.94)}}
 @keyframes dout{to{opacity:0}}
-@keyframes lamp{0%{opacity:1}30%{opacity:.25}60%{opacity:1}}
-@keyframes lampon{to{opacity:1}}
+@keyframes lamp{0%{visibility:visible}30%{visibility:hidden}60%,100%{visibility:visible}}
 @keyframes swing{0%{opacity:0;transform:rotate(38deg)}25%{opacity:1;transform:rotate(52deg)}100%{opacity:1;transform:rotate(-12deg)}}
 @keyframes gone{to{opacity:0;transform:rotate(-4deg)}}
 @keyframes wave{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(4.6)}}
