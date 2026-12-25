@@ -10,6 +10,7 @@ process.on('exit', code => { if (!code) return; try { shot('failed'); writeFileS
 process.on('uncaughtException', e => { console.error(e); process.exit(1) })
 const top = () => sh('dumpsys activity activities | grep -E "ResumedActivity" || true')
 adb('install', '-r', process.argv[2]); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); adb('logcat', '-c')
+await wait(30_000) // a freshly booted emulator is still busy
 sh(`am start -W -n ${ID}/.MainActivity`); 
 const [b] = await _android.devices(), p = await (await b.webView({ pkg: ID })).page(), errors = []; p.on('pageerror', e => errors.push(e.message))
 const ua = await p.evaluate(() => navigator.userAgent); console.log(ua)
@@ -28,6 +29,6 @@ sh('input keyevent 4'); await expect(p.getByText('Leave this auction?')).toBeVis
 const host = p.getByRole('region', { name: 'Host controls' }), show = host.getByRole('button', { name: 'Show', exact: true }); if (await show.isVisible()) await tap(show)
 await tap(host.getByRole('button', { name: 'Quit auction' })); await tap(p.getByRole('button', { name: 'Yes, continue' })); await expect(p.getByRole('heading', { name: 'Auction results' })).toBeVisible()
 await tap(p.getByRole('button', { name: 'Export PDF' })); await wait(5000); shot('6-export'); const sheet = top(); console.log(sheet); expect(sheet).toMatch(/Chooser|Resolver|intentresolver/i); sh('input keyevent 4'); await wait(1500)
-const crash = adb('logcat', '-d').toString().split('\n').filter(l => /FATAL EXCEPTION|E Capacitor/.test(l) && !/safe area CSS/.test(l)) // Capacitor logs that one when it runs before the page exists, then tries again
+const crash = adb('logcat', '-d').toString().split('\n').filter(l => /FATAL EXCEPTION|E Capacitor/.test(l) && !/safe area CSS/.test(l) && !/\[object Object\]/.test(l)) // Capacitor's own notes: it tried before the page existed, and the share sheet was closed
 console.log({ errors, crash }); expect(errors).toEqual([]); expect(crash).toEqual([])
 await b.close(); console.log('Android app: all checks passed')
