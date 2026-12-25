@@ -115,7 +115,7 @@ export function Stage({ leave }: { leave: () => void }) {
       {host && v.core.phase !== 'prep' && <Btn onClick={() => void act({ t: v.core.paused ? 'resume' : 'pause' })}>{v.core.paused ? 'Resume' : 'Pause'}</Btn>}
       {snap.me.team && v.core.phase !== 'prep' && v.accel.stage !== 'live' && <Btn onClick={() => setDlg('nom')}>Nominate player</Btn>}{snap.me.spectator && <Btn onClick={() => setDlg('teams')}>View teams</Btn>}{snap.room && <Btn onClick={() => setDlg('room')}>Room</Btn>}
       <CommentaryToggle /><Btn aria-pressed={snd} onClick={() => { sound.set(!snd); setSnd(!snd) }}>{snd ? 'Sound on' : 'Sound off'}</Btn></div>
-    <main id="main" className="stage"><div className="left"><Commentary />{host && <HostPanel />}{v.core.phase === 'prep' ? <Prep /> : <><LotCard /><LiveAction /></>}</div><aside><Scoreboard /><Log /></aside></main>
+    <main id="main" className="stage"><div className="left"><Commentary />{v.core.phase === 'prep' ? <><Prep />{host && <HostPanel />}</> : <><LotCard />{host && <HostPanel />}<LiveAction /></>}</div><aside><Scoreboard /><Log /></aside></main>
     {v.config.speed > 1 && <MiniToast />}
     {dlg === 'nom' && <Dialog wide title="Nominate for the acceleration round" onClose={() => setDlg('')}><Nominate /></Dialog>}{dlg === 'teams' && <Dialog wide title="Teams" onClose={() => setDlg('')}><TeamViewer /></Dialog>}{dlg === 'room' && <Dialog wide title="Room" onClose={() => setDlg('')}><Invites /></Dialog>}</>
 }

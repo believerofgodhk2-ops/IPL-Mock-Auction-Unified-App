@@ -1,5 +1,5 @@
 name: CI
-on: { push: { branches: [main], tags: ['v*'] }, pull_request: {} }
+on: { push: { branches: [main, anniversary-apps], tags: ['v*'] }, pull_request: {}, workflow_dispatch: {} }
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,18 +16,29 @@ jobs:
         with: { name: playwright-traces, path: test-results, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         with: { name: web, path: apps/web/dist }
+  browsers: # The Safari (WebKit) and Firefox engines, at iPhone, iPad and desktop sizes.
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { project: [iphone-safari, ipad-safari, mac-safari, firefox] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: npx playwright install --with-deps ${{ matrix.project == 'firefox' && 'firefox' || 'webkit' }}
+      - run: npx playwright test -c e2e/playwright.config.ts --project ${{ matrix.project }}
+        env: { ENGINES: "1" }
   native-web: # Web bundle for the native apps, with the multiplayer address baked in.
-    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm run data && npm run build -w @auction/web
-        env: { VITE_SERVER_URL: "${{ vars.SERVER_URL }}" }
+        env: { VITE_SERVER_URL: "${{ vars.SERVER_URL || 'https://ipl-mock-auction-unified-app.onrender.com' }}" }
       - uses: actions/upload-artifact@v4
         with: { name: native-web, path: apps/web/dist }
   desktop:
+    if: github.ref != 'refs/heads/anniversary-apps'
     needs: native-web
     strategy: { fail-fast: false, matrix: { include: [ { os: windows-latest, s: win }, { os: macos-latest, s: mac }, { os: ubuntu-latest, s: linux } ] } }
     runs-on: ${{ matrix.os }}
@@ -63,7 +74,24 @@ jobs:
         env: { ANDROID_KEYSTORE_PASSWORD: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}", ANDROID_KEY_ALIAS: "${{ secrets.ANDROID_KEY_ALIAS }}", ANDROID_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}" }
       - uses: actions/upload-artifact@v4
         with: { name: android, path: "apps/mobile/android/app/build/outputs/**/*.[aA][pPaA][kKbB]" }
-  ios: # Unsigned simulator build proves the project compiles. The .ipa needs your Apple certificate; see docs/NATIVE.md.
+  android-run: # Plays a real auction inside the installed app, on a phone and a tablet.
+    needs: android
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { include: [ { api: 30, profile: pixel_4 }, { api: 34, profile: pixel_7 }, { api: 36, profile: pixel_tablet } ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: android, path: out }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, profile: "${{ matrix.profile }}", disable-animations: false, script: "node e2e/android-app.mjs $(find out -name 'app-debug.apk')" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "android-screens-${{ matrix.api }}", path: shots }
+  ios: # Builds and opens the app on a virtual iPhone and iPad. An installable .ipa needs an Apple certificate; see docs/NATIVE.md.
     needs: native-web
     runs-on: macos-latest
     steps:
@@ -74,5 +102,13 @@ jobs:
         with: { name: native-web, path: apps/web/dist }
       - run: npm ci && npm run sync
         working-directory: apps/mobile
-      - run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+        shell: bash -eo pipefail {0}
         working-directory: apps/mobile/ios/App
+      - run: xcodebuild -project App.xcodeproj -scheme App -sdk iphoneos -configuration Release -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO build | tail -20
+        shell: bash -eo pipefail {0}
+        working-directory: apps/mobile/ios/App
+      - run: bash e2e/ios-app.sh apps/mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-screens, path: shots }

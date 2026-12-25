@@ -1,3 +1,4 @@
+import './lib/polyfills.ts'
 import { Component, StrictMode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { OfficialData, TeamId } from '@auction/engine'
@@ -8,8 +9,11 @@ import '@fontsource/barlow/latin-400.css'
 import '@fontsource/barlow/latin-600.css'
 import '@fontsource/barlow/latin-ext-400.css'
 import './style.css'
+import './anniversary/anniversary.css'
+import { EMBLEM, MARK } from './anniversary/art.ts'
+import { mountIntro } from './anniversary/intro.ts'
 import { Btn, SessionCtx, UiProvider, useUi } from './ui/ui.tsx'
-import { EMBED, load, pref } from './lib/platform.ts'
+import { EMBED, load, mobileApp, native, pref } from './lib/platform.ts'
 import { loadOfficial, LocalSession, RemoteSession, type HistoryItem, type SavedLocal, type Session, type Snap } from './lib/session.ts'
 import { DataStatus, Home, joinRoom } from './screens/home.tsx'
 import { Setup, type LocalStart } from './screens/setup.tsx'
@@ -55,13 +59,13 @@ function Shell() {
   useEffect(() => { loadOfficial().then(setD, () => setErr('The player data could not be loaded. Refresh to try again.')) }, [])
   useEffect(() => { const a = (e: Event) => { e.preventDefault(); setInst(e as InstallEvent) }, b = () => setInst(null), n = () => setNet(navigator.onLine); addEventListener('beforeinstallprompt', a); addEventListener('appinstalled', b); addEventListener('online', n); addEventListener('offline', n); return () => { removeEventListener('beforeinstallprompt', a); removeEventListener('appinstalled', b); removeEventListener('online', n); removeEventListener('offline', n) } }, [])
   useEffect(() => {
-    if (EMBED || !import.meta.env.PROD || !('serviceWorker' in navigator) || location.protocol === 'app:') return
+    if (EMBED || !import.meta.env.PROD || !('serviceWorker' in navigator) || native) return // the apps carry their own files
     navigator.serviceWorker.register('/sw.js').then(r => { const see = (w: ServiceWorker | null) => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) setUpd(w) }) }; if (r.waiting && navigator.serviceWorker.controller) setUpd(r.waiting); see(r.installing); r.addEventListener('updatefound', () => see(r.installing)) }).catch(() => {})
     let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); had = true })
   }, [])
   const [p, qs] = path.split('?'), query = useMemo(() => new URLSearchParams(qs), [qs]), room = p!.match(/^\/room\/([A-Za-z0-9]{6})\/?$/)?.[1]?.toUpperCase(), live = p === '/play' || !!room
   return <><a className="skip" href="#main">Skip to content</a>
-    <header className="top"><button className="brand" onClick={() => !live && go('/')} aria-label="Mock Auction 2027, go home"><svg viewBox="0 0 32 32" width="28" aria-hidden="true"><path d="M4 21 17 8l7 7-13 13z" fill="#e8b949" /><path d="M14 5l3-3 13 13-3 3z" fill="#ffe29a" /></svg><b>Mock Auction 2027</b></button>{live && <span className="live">Live</span>}{!net && <span className="tag warn">Offline: single player only</span>}<span className="grow" />{inst && <Btn onClick={() => void inst.prompt()}>Install app</Btn>}</header>
+    <header className="top"><button className="brand" onClick={() => !live && go('/')} aria-label="IPL 2027 Mock Auction, go home"><span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: `${MARK}<span><b>IPL 2027</b> <i>Mock Auction</i></span>` }} /></button><div className="anniv" dangerouslySetInnerHTML={{ __html: `${EMBLEM}<span><b class="foil">IPL 20th Anniversary</b><small>Twenty seasons, 2008 to 2027</small></span>` }} /><div className="status">{live && <span className="live">Live</span>}{!net && <span className="tag warn">Offline: single player only</span>}{inst && <Btn onClick={() => void inst.prompt()}>Install app</Btn>}</div></header>
     {upd && <div className="offline update" role="status">A new version is ready. <Btn onClick={() => upd.postMessage('skip')}>Update now</Btn></div>}
     {err ? <main id="main"><p className="bad">{err}</p></main> : !d ? <main id="main" className="hero"><h1>IPL 2027 Mock Auction</h1></main>
       : room ? <RoomGate key={room} d={d} code={room} query={query} go={go} /> : p === '/play' ? <Play d={d} state={state} go={go} /> : p === '/new/single' || p === '/new/host' ? <Setup key={path} d={d} kind={p === '/new/host' ? 'host' : 'single'} query={query} go={go} />
@@ -75,4 +79,6 @@ function History({ d, id, go }: { d: OfficialData; id: string; go: (p: string) =
   return <Results load={async () => h.records} info={Object.fromEntries((h.custom ?? d.players).map(p => [p.id, p]))} teams={d.teams} purses={h.purses} home={() => go('/')} />
 }
 class Guard extends Component<{ children: ReactNode }, { e: boolean }> { state = { e: false }; static getDerivedStateFromError() { return { e: true } } render() { return this.state.e ? <main><h1>This screen stopped working</h1><p>Your auction is saved. Reload to carry on.</p><button className="btn gold" onClick={() => location.reload()}>Reload</button></main> : this.props.children } }
+mountIntro()
+if (mobileApp) void import('./lib/mobile.ts').then(m => m.startMobile())
 createRoot(document.getElementById('root')!).render(<StrictMode><Guard><UiProvider><Shell /></UiProvider></Guard></StrictMode>)

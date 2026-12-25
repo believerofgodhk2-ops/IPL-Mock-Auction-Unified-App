@@ -26,7 +26,7 @@ function PoolEditor({ rows, setRows }: { rows: DraftRow[]; setRows: (f: (r: Draf
   const pages = Math.max(1, Math.ceil(rows.length / PER)), shown = rows.slice(page * PER, page * PER + PER)
   return <div className="pool-ed">
     <div className="row"><label className={`btn gold file ${busy ? 'busy' : ''}`}>{busy ? 'Reading file' : 'Upload Excel or CSV'}<input ref={file} type="file" accept=".csv,.xlsx,.xls,text/csv" onChange={e => { const f = e.target.files?.[0]; if (f) void read(f) }} /></label>
-      {!EMBED && <><Btn onClick={() => void saveFile('player-pool-template.csv', new Blob([TEMPLATE], { type: 'text/csv' }))}>Download template</Btn><a className="btn plain" href="/samples/custom-pool-sample.csv" download>Download sample</a></>}
+      {!EMBED && <><Btn onClick={() => void saveFile('player-pool-template.csv', new Blob([TEMPLATE], { type: 'text/csv' }))}>Download template</Btn><Btn onClick={() => void fetch('/samples/custom-pool-sample.csv').then(r => r.blob()).then(b => saveFile('custom-pool-sample.csv', b))}>Download sample</Btn></>}
       <Btn onClick={() => { setRows(r => [...r, blankRow(Math.max(0, ...r.map(x => x.key)) + 1)]); setPage(Math.floor(rows.length / PER)) }}>Add a player</Btn></div>
     {!rows.length ? <p className="muted">Needs a name, role and base price for each player. Prices can be in crore or lakh. Only the players you upload are auctioned.</p> : <>
       <p className={errs.length ? 'bad' : 'good'} role="status">{errs.length ? `${bad.size} ${bad.size === 1 ? 'row needs' : 'rows need'} fixing before you can start.` : `${rows.length} players ready.`}{errs.length > 0 && <Btn kind="quiet" onClick={() => setPage(Math.max(0, Math.floor(rows.findIndex(r => bad.has(r.key)) / PER)))}>Go to the first one</Btn>}</p>

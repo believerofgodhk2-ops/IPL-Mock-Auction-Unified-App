@@ -1,6 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
+/** The opening sequence plays once per visit. These tests start after it; the opening has its own test. */
+const skipIntro = (c: BrowserContext) => c.addInitScript(() => { if (!location.search.includes('intro')) sessionStorage.setItem('intro', '1') })
+test.beforeEach(({ context }) => skipIntro(context))
+const fresh = async (b: import('@playwright/test').Browser) => { const c = await b.newContext(); await skipIntro(c); return c }
 const openHost = async (p: Page) => { const b = p.getByRole('region', { name: 'Host controls' }).getByRole('button', { name: 'Show', exact: true }); if (await b.isVisible()) await b.click() }
 const start = async (p: Page, o: { team?: string; seconds?: string; seed?: string } = {}) => {
   await p.goto('/new/single?team=' + (o.team ?? 'CSK')); await p.getByLabel('Countdown').selectOption(o.seconds ?? '30'); await p.getByLabel('Replay seed').fill(o.seed ?? '7')
@@ -40,9 +44,9 @@ test('commentary: recorded voice plays the right clips without any device voice,
   await page.getByRole('button', { name: 'Commentary on' }).click(); await expect(cap).toHaveCount(0); await page.waitForTimeout(300); const n = (await heard()).length; await expect(page.getByText(/Lot 2/).first()).toBeVisible({ timeout: 8000 }); await page.waitForTimeout(1000); expect((await heard()).length).toBe(n)
   await page.reload(); await expect(page.getByRole('button', { name: 'Commentary off' })).toBeVisible()
 })
-test('host controls sit between the commentary and the player, and can be hidden @phone', async ({ page }, info) => {
+test('host controls sit under the player, and can be hidden @phone', async ({ page }, info) => {
   await page.goto('/new/single?team=CSK'); await page.getByRole('button', { name: 'Go to the briefing' }).click(); await page.getByRole('button', { name: 'Start the auction' }).click(); const host = page.getByRole('region', { name: 'Host controls' }), y = async (n: string) => (await page.getByRole('region', { name: n }).boundingBox())!.y
-  await expect(host).toBeVisible(); expect(await y('Commentary')).toBeLessThan(await y('Host controls')); expect(await y('Host controls')).toBeLessThan(await y('Current lot')); const hammer = host.getByRole('button', { name: 'Hammer' }), phone = info.project.name === 'phone'
+  await expect(host).toBeVisible(); expect(await y('Current lot')).toBeLessThan(await y('Host controls')); expect(await y('Host controls')).toBeLessThan(await y('Live action')); const hammer = host.getByRole('button', { name: 'Hammer' }), phone = info.project.name === 'phone'
   if (phone) await expect(hammer).toBeHidden(); else await expect(hammer).toBeVisible(); await host.getByRole('button', { name: phone ? 'Show' : 'Hide' }).click(); if (phone) await expect(hammer).toBeVisible(); else await expect(hammer).toBeHidden(); await noSideScroll(page)
 })
 test('SOLD and UNSOLD get full animations in real time and a compact toast at speed', async ({ page }) => {
@@ -83,8 +87,8 @@ test('leaving saves the auction and resuming restores it', async ({ page }) => {
 })
 test('multiplayer: open lobby, live bids, spectator, reconnect', async ({ browser, page }) => {
   await page.goto('/new/host'); await page.getByLabel('Your name').fill('Asha'); await page.getByText('Wisher mode').click(); await expect(page.getByText('Every other team gets its own invite link')).toBeVisible(); await page.getByRole('button', { name: 'Create room' }).click(); await expect(page.getByRole('heading', { name: /^Room / })).toBeVisible(); const code = page.url().split('/').pop()!
-  const ctx = await browser.newContext(), g = await ctx.newPage(); await g.goto('/room/' + code); await g.getByLabel('Your name').fill('Ravi'); await g.getByRole('button', { name: 'Join room' }).click(); await expect(g.getByRole('button', { name: /Chennai.*Taken by Asha/ })).toBeDisabled(); await g.getByRole('button', { name: /Mumbai Indians/ }).click(); await expect(g.getByRole('heading', { name: 'Mumbai Indians briefing' })).toBeVisible()
-  const sctx = await browser.newContext(), s = await sctx.newPage(); await s.goto('/'); await s.getByRole('button', { name: 'Select mode: Spectate' }).click(); await s.getByRole('region', { name: 'Spectate' }).getByLabel('Room code').fill(code); await s.getByRole('button', { name: 'Watch' }).click(); await expect(s.getByText('You are watching.')).toBeVisible()
+  const ctx = await fresh(browser), g = await ctx.newPage(); await g.goto('/room/' + code); await g.getByLabel('Your name').fill('Ravi'); await g.getByRole('button', { name: 'Join room' }).click(); await expect(g.getByRole('button', { name: /Chennai.*Taken by Asha/ })).toBeDisabled(); await g.getByRole('button', { name: /Mumbai Indians/ }).click(); await expect(g.getByRole('heading', { name: 'Mumbai Indians briefing' })).toBeVisible()
+  const sctx = await fresh(browser), s = await sctx.newPage(); await s.goto('/'); await s.getByRole('button', { name: 'Select mode: Spectate' }).click(); await s.getByRole('region', { name: 'Spectate' }).getByLabel('Room code').fill(code); await s.getByRole('button', { name: 'Watch' }).click(); await expect(s.getByText('You are watching.')).toBeVisible()
   await expect(s.getByRole('heading', { name: 'Unassigned teams (8)' })).toBeVisible(); await s.getByRole('button', { name: /Kolkata Knight Riders/ }).click(); await expect(s.getByRole('region', { name: 'Team details' })).toContainText('Unassigned, view only'); await expect(s.getByRole('button', { name: /Copy link|Copy all|Bid|Nominate/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Start the auction' }).click(); await g.getByRole('button', { name: /^Bid/ }).click(); for (const x of [page, s]) await expect(x.locator('.leader')).toContainText('Mumbai Indians')
   await expect(s.getByRole('button', { name: /^Bid/ })).toHaveCount(0); await expect(g.getByRole('region', { name: 'Host controls' })).toHaveCount(0); const [a, b] = await Promise.all([secs(page), secs(g)]); expect(Math.abs(a - b)).toBeLessThanOrEqual(1)
@@ -95,7 +99,7 @@ test('host-assigned link opens the right franchise and hides its token', async (
   const r = await (await request.post('/api/rooms', { data: { mode: 'assigned', name: 'Host', team: 'CSK' } })).json(); await page.goto('/'); await page.evaluate(([c, t]) => localStorage.setItem('seat:' + c, t), [r.code, r.token]); await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); await page.goto('/room/' + r.code)
   await expect(page.locator('.links input')).toHaveCount(9); const urls = await page.locator('.links input').evaluateAll(async els => { for (let i = 0; i < 50 && els.some(e => !(e as HTMLInputElement).value.includes('token=')); i++) await new Promise(r => setTimeout(r, 100)); return els.map(e => (e as HTMLInputElement).value) }); expect(urls).toHaveLength(9); expect(new Set(urls).size).toBe(9); expect(urls.every(u => /\/room\/\w{6}\?team=\w+&token=/.test(u))).toBe(true)
   await page.locator('.links li', { hasText: 'RR' }).getByRole('button', { name: 'Copy link' }).click(); await expect(page.getByText('Link copied.')).toBeVisible(); const url = new URL(await page.evaluate(() => navigator.clipboard.readText()))
-  const g = await (await browser.newContext()).newPage(); await g.goto(url.pathname + url.search); await expect(g.getByText('You have been invited to run Rajasthan Royals.')).toBeVisible(); expect(g.url()).not.toContain('token'); await g.getByLabel('Your name').fill('Ravi'); await g.getByRole('button', { name: 'Join room' }).click(); await expect(g.getByText('You have RR.')).toBeVisible()
+  const g = await (await fresh(browser)).newPage(); await g.goto(url.pathname + url.search); await expect(g.getByText('You have been invited to run Rajasthan Royals.')).toBeVisible(); expect(g.url()).not.toContain('token'); await g.getByLabel('Your name').fill('Ravi'); await g.getByRole('button', { name: 'Join room' }).click(); await expect(g.getByText('You have RR.')).toBeVisible()
 })
 test('shows a reconnecting state when the server connection drops', async ({ page, request }) => {
   const r = await (await request.post('/api/rooms', { data: { mode: 'open', name: 'Host', team: 'CSK' } })).json(); let cut = () => {}; let block = false
@@ -110,4 +114,12 @@ test('accessibility: no serious axe findings on the main screens', async ({ page
   const { AxeBuilder } = await import('@axe-core/playwright'); const check = async (n: string) => { const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze(); expect(r.violations.map(v => `${n}: ${v.id} ${v.nodes.slice(0, 3).map(x => x.target + ' ' + x.any.map(a => a.message)).join(' | ')}`)).toEqual([]) }
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/'); await expect(page.locator('.fr')).toHaveCount(10); await check('home'); await page.getByRole('button', { name: 'Select mode: Single player' }).click(); await check('home, team choice'); await page.goto('/new/single?team=CSK'); await check('setup'); await start(page); await page.getByRole('button', { name: 'Pause' }).first().click(); await check('stage'); await page.getByRole('button', { name: 'Go to acceleration round' }).click(); await yes(page); await expect(page.getByRole('heading', { name: 'Acceleration round' })).toBeVisible(); await check('prep')
   await page.getByRole('button', { name: 'Quit auction' }).click(); await yes(page); await expect(page.getByRole('heading', { name: 'Auction results' })).toBeVisible(); await check('results')
+})
+test('opening: one tap plays it, then the portal opens under the anniversary header, and a reload skips it @phone', async ({ page }) => {
+  await page.goto('/?intro'); const intro = page.locator('#intro'); await page.getByRole('button', { name: 'Enter the auction' }).click(); await expect(intro).toHaveClass(/go/); await expect(intro).toHaveCount(0, { timeout: 8000 })
+  await expect(page.locator('.top')).toContainText('IPL 20th Anniversary'); await expect(page.locator('.top')).toContainText('IPL 2027'); await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(intro).toHaveCount(0)
+})
+for (const [w, h] of [[320, 568], [360, 740], [412, 915], [844, 390], [768, 1024], [1920, 1080]] as const) test(`fits a ${w} by ${h} screen: no sideways scroll, and the bid button and clock are in view`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h }); await page.goto('/'); await expect(page.locator('.fr')).toHaveCount(10); await noSideScroll(page); await page.goto('/new/single?team=CSK'); await noSideScroll(page)
+  await page.getByRole('button', { name: 'Go to the briefing' }).click(); await noSideScroll(page); await page.getByRole('button', { name: 'Start the auction' }).click(); await expect(page.getByRole('button', { name: /^Bid/ })).toBeInViewport({ ratio: 1 }); await expect(page.getByRole('timer')).toBeInViewport(); await noSideScroll(page)
 })

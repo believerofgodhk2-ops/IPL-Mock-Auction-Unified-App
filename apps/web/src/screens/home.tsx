@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { money, ROLE_CODES, TEAM_IDS, type OfficialData, type RoleCode, type TeamId } from '@auction/engine'
 import { Auction } from '@auction/engine'
+import { SCENE, TROPHY } from '../anniversary/art.ts'
 import { Btn, Crest, rolesText, useUi } from '../ui/ui.tsx'
 import { api, load, MULTIPLAYER, pref } from '../lib/platform.ts'
 import { officialPool, type HistoryItem, type SavedLocal } from '../lib/session.ts'
@@ -10,14 +11,7 @@ export function DataStatus({ d }: { d: OfficialData }) {
   return <details className="data"><summary><b>Data as of {new Date(m.dataAsOf + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</b><span className="tag warn">Verification: {m.status.toLowerCase()}</span></summary>
     <p>{m.statusDetail}</p><ul>{m.caveats.map(c => <li key={c}>{c}</li>)}</ul><p>Withdrawn and removed: {m.withdrawn.join(', ')}.</p><p>Sources: {m.sources.map((s, i) => <span key={s.url}>{i > 0 && ', '}<a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></span>)}</p></details>
 }
-const Hero = () => <svg className="hero-art" viewBox="0 0 520 420" aria-hidden="true">
-  <defs><linearGradient id="cup" x1="0" x2="1"><stop offset="0" stopColor="#a8741a" /><stop offset=".35" stopColor="#ffe29a" /><stop offset=".6" stopColor="#e8b949" /><stop offset="1" stopColor="#8d5d10" /></linearGradient><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#dbe8ff" stopOpacity=".5" /><stop offset="1" stopColor="#dbe8ff" stopOpacity="0" /></linearGradient></defs>
-  <path d="M70 60 200 400H20z" fill="url(#beam)" opacity=".45" /><path d="M450 60 320 400h180z" fill="url(#beam)" opacity=".45" />
-  {[70, 450].map(x => <g key={x}><path d={`M${x} 70V330`} stroke="#33497f" strokeWidth="7" /><rect x={x - 36} y="26" width="72" height="44" rx="4" fill="#22356a" />{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <circle key={i} cx={x - 26 + (i % 4) * 17.3} cy={i < 4 ? 38 : 57} r="6" fill="#f6fbff" />)}</g>)}
-  <path d="M0 330Q260 250 520 330V420H0z" fill="#16295a" /><path d="M0 356Q260 290 520 356V420H0z" fill="#1d6b46" /><path d="M222 420 240 330h40l18 90z" fill="#cda768" />
-  <g><path d="M196 118c-46-6-50 62 14 74M324 118c46-6 50 62-14 74" fill="none" stroke="url(#cup)" strokeWidth="13" strokeLinecap="round" /><path d="M190 96h140c0 84-18 126-54 138v28h26l12 34H206l12-34h26v-28c-36-12-54-54-54-138z" fill="url(#cup)" /><ellipse cx="260" cy="96" rx="70" ry="12" fill="#7c5210" /><ellipse cx="260" cy="93" rx="70" ry="11" fill="#ffe9b3" /><rect x="196" y="296" width="128" height="30" rx="4" fill="#0e1c40" stroke="#e8b949" strokeWidth="2" />
-    <g transform="rotate(-18 260 160)"><rect x="252" y="122" width="16" height="66" rx="5" fill="#8d5d10" /><rect x="256" y="104" width="8" height="22" rx="3" fill="#6d4709" /></g><circle cx="292" cy="150" r="10" fill="#b3202c" /></g>
-</svg>
+const Hero = () => <div className="hero-art" dangerouslySetInnerHTML={{ __html: SCENE + TROPHY }} />
 
 /** Team choice, shown only once a mode has been picked. */
 export function TeamChoice({ d, onPick }: { d: OfficialData; onPick: (t: TeamId | null) => void }) {

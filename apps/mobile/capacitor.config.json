@@ -1,1 +1,13 @@
-{ "appId": "com.mockauction.app", "appName": "Mock Auction 2027", "webDir": "www", "backgroundColor": "#0a1633", "android": { "allowMixedContent": false }, "server": { "androidScheme": "https" } }
+{
+  "appId": "com.mockauction.app",
+  "appName": "IPL 2027 Mock Auction",
+  "webDir": "www",
+  "backgroundColor": "#0b1349",
+  "server": { "androidScheme": "https", "errorPath": "old-browser.html" },
+  "android": { "allowMixedContent": false, "minWebViewVersion": 87 },
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" },
+    "SplashScreen": { "launchShowDuration": 4000, "launchAutoHide": true, "backgroundColor": "#0b1349", "androidScaleType": "CENTER_CROP" }
+  }
+}

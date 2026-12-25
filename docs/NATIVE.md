@@ -8,7 +8,9 @@ VITE_SERVER_URL=https://auction.example.com npm run build
 
 Without it the apps still play single player offline, and multiplayer is switched off. Pushing to GitHub with the repository variable `SERVER_URL` set makes CI build every package below.
 
-## Android (6.0 or newer)
+The apps carry the whole portal inside them, so single player works with no connection. Inside the app the opening sequence plays by itself, the screen stays awake during an auction, exports open the share sheet, and Android's back button asks before leaving an auction. That code is `apps/web/src/lib/mobile.ts`. Icons and launch screens come from `node scripts/icons.mjs`.
+
+## Android (7.0 or newer)
 
 Needs JDK 21 and the Android SDK.
 
@@ -17,6 +19,8 @@ cd apps/mobile && npm install
 npm run android:debug       # android/app/build/outputs/apk/debug
 npm run android:release     # APK and AAB
 ```
+
+CI installs the debug build on virtual phones and a tablet and plays an auction in it (`e2e/android-app.mjs`).
 
 Create a signing key once, and keep it safe. Google Play needs the same key for every update.
 
@@ -28,9 +32,9 @@ Set `ANDROID_KEYSTORE` (full path), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_AL
 
 If you already published an app with another ID, change `appId` in `capacitor.config.json` and `applicationId` in `build.gradle` to match before building.
 
-## iOS
+## iOS and iPadOS (15 or newer)
 
-Needs a Mac with Xcode, CocoaPods and an Apple Developer account.
+Needs a Mac with Xcode and an Apple Developer account. CocoaPods is not used.
 
 ```
 cd apps/mobile && npm install && npm run ios:open

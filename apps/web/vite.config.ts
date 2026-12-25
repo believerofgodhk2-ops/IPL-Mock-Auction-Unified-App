@@ -22,5 +22,6 @@ export default defineConfig(({ mode }) => ({
   resolve: mode === 'single' ? { alias: [{ find: /^jspdf(-autotable)?$/, replacement: fileURLToPath(new URL('./src/lib/no-pdf.ts', import.meta.url)) }] } : {},
   publicDir: mode === 'single' ? false : 'public',
   server: { proxy: { '/api': 'http://localhost:8787', '/ws': { target: 'ws://localhost:8787', ws: true } } },
-  build: { target: 'es2022', outDir: mode === 'single' ? 'dist-single' : 'dist', ...(mode === 'single' && { assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false, rollupOptions: { output: { codeSplitting: false } } }) },
+  // Android 7 to 10 phones often run an old WebView, and iOS 15 has Safari 15.
+  build: { target: ['es2020', 'chrome87', 'safari15', 'firefox102'], cssTarget: ['chrome87', 'safari15'], outDir: mode === 'single' ? 'dist-single' : 'dist', ...(mode === 'single' && { assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false, rollupOptions: { output: { codeSplitting: false } } }) },
 }))

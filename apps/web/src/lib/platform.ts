@@ -1,5 +1,8 @@
 export const EMBED = import.meta.env.MODE === 'single'
-const native = typeof window !== 'undefined' && ('Capacitor' in window || location.protocol === 'app:')
+const cap = typeof window !== 'undefined' ? (window as unknown as { Capacitor?: { isNativePlatform?(): boolean } }).Capacitor : undefined
+/** True inside the Android and iOS apps. */
+export const mobileApp = !!cap?.isNativePlatform?.()
+export const native = mobileApp || (typeof window !== 'undefined' && location.protocol === 'app:')
 /** Web builds talk to their own origin. Native builds need VITE_SERVER_URL at build time. */
 export const SERVER = (import.meta.env.VITE_SERVER_URL as string | undefined)?.replace(/\/+$/, '') ?? ''
 export const MULTIPLAYER = !EMBED && (!native || !!SERVER)
@@ -26,7 +29,6 @@ export async function save(k: string, v: unknown) {
 export const pref = { get(k: string) { try { return localStorage.getItem(k) } catch { return null } }, set(k: string, v: string | null) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { /* storage blocked */ } } }
 
 export async function saveFile(name: string, data: Blob): Promise<void> {
-  const file = new File([data], name, { type: data.type })
-  if (native && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }).catch(() => {}); return }
+  if (mobileApp) return (await import('./mobile.ts')).shareFile(name, data) // a phone app has no downloads bar, so offer Save, Drive, WhatsApp and so on
   const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
